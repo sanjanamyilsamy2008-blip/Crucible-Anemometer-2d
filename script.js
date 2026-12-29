@@ -153,6 +153,8 @@ function loadLevel(levelNum) {
   const level = LEVELS[levelNum] || LEVELS[1];
   gameState.currentLevel = levelNum;
   gameState.selectedTowerId = 1;
+  gameState.keys = {};
+  gameState.isDraggingRotor = false;
   gameState.windSpeed = level.windSpeed;
   gameState.maxResources = level.maxResources;
   gameState.resources = level.maxResources;
