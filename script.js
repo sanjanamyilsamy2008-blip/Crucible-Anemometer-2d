@@ -46,6 +46,8 @@ const gameState = {
   selectedTowerId: 1,
   resources: 100,
   maxResources: 100,
+  isEqualized: false,
+  windSpread: 0,
   isDraggingRotor: false,
   lastDragAngle: 0,
   keys: {},
@@ -113,7 +115,10 @@ function updateHudStatus() {
   const res = Math.ceil(gameState.resources);
   resourceBadge.textContent = `Energy: ${res} / ${gameState.maxResources}`;
   resourceBadge.classList.toggle('low', res <= 20);
-  statusText.textContent = `T${gameState.selectedTowerId} | Angle: ${deg}° | Drag/Click or A/D / ←/→, 1-4`;
+  const eqLabel = gameState.isEqualized
+    ? 'EQUALIZED!'
+    : `Spread: ${Math.round(gameState.windSpread)} m/s`;
+  statusText.textContent = `T${gameState.selectedTowerId} (${deg}°) | ${eqLabel}`;
 }
 
 canvas.addEventListener('mousedown', (e) => {
@@ -224,6 +229,11 @@ function updateTowers(dt) {
       tower.status = 'normal';
     }
   }
+
+  // Check gauge equalization across all towers
+  const speeds = gameState.windTowers.map((t) => t.windSpeed);
+  gameState.windSpread = Math.max(...speeds) - Math.min(...speeds);
+  gameState.isEqualized = gameState.windSpread <= 3;
 }
 
 function update(dt) {
@@ -595,6 +605,31 @@ function render() {
 
     for (const tower of gameState.windTowers) {
       drawWindTower(tower);
+    }
+
+    if (gameState.isEqualized) {
+      // Visual feedback connecting equalized towers
+      ctx.save();
+      ctx.strokeStyle = 'rgba(88, 214, 141, 0.75)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      gameState.windTowers.forEach((t, idx) => {
+        if (idx === 0) ctx.moveTo(t.rotorX, t.rotorY);
+        else ctx.lineTo(t.rotorX, t.rotorY);
+      });
+      ctx.stroke();
+
+      // Equalization banner
+      ctx.fillStyle = 'rgba(15, 9, 6, 0.88)';
+      ctx.fillRect(canvas.width / 2 - 130, 52, 260, 32);
+      ctx.strokeStyle = '#58d68d';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(canvas.width / 2 - 130, 52, 260, 32);
+      ctx.fillStyle = '#58d68d';
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAUGES EQUALIZED!', canvas.width / 2, 73);
+      ctx.restore();
     }
   }
 }
