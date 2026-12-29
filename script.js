@@ -26,15 +26,23 @@ const COOLING_SLAG_OBSTACLES = [
   { x: 738, y: 365, r: 18 },
 ];
 
-function createWindTowers() {
-  const configs = [
-    { id: 1, x: 180, y: 546, height: 180, windSpeed: 18 },
-    { id: 2, x: 380, y: 310, height: 130, windSpeed: 34 },
-    { id: 3, x: 580, y: 310, height: 145, windSpeed: 46 },
-    { id: 4, x: 780, y: 546, height: 195, windSpeed: 24 },
-  ];
+const LEVELS = {
+  1: {
+    name: 'Smelting Floor',
+    windSpeed: 70,
+    maxResources: 120,
+    obstacles: [],
+    towers: [
+      { id: 1, x: 240, y: 546, height: 170, windSpeed: 18 },
+      { id: 2, x: 480, y: 310, height: 125, windSpeed: 28 },
+      { id: 3, x: 720, y: 546, height: 170, windSpeed: 22 },
+    ],
+  },
+};
 
-  return configs.map((cfg) => ({
+function createWindTowers(levelNum = 1) {
+  const level = LEVELS[levelNum] || LEVELS[1];
+  return level.towers.map((cfg) => ({
     id: cfg.id,
     x: cfg.x,
     y: cfg.y,
@@ -68,9 +76,10 @@ const gameState = {
   keys: {},
   lastTime: 0,
   elapsed: 0,
-  windSpeed: 120,
+  windSpeed: 70,
   anemometerAngle: 0,
-  windTowers: createWindTowers(),
+  windTowers: createWindTowers(1),
+  obstacles: [],
   embers: Array.from({ length: 55 }, () => createEmber(true)),
   windStreaks: Array.from({ length: 28 }, () => ({
     x: Math.random() * canvas.width,
@@ -100,9 +109,22 @@ function showScreen(screenName) {
   hud.classList.toggle('hidden', screenName !== 'playing');
 }
 
-btnStart.addEventListener('click', () => {
-  gameState.resources = gameState.maxResources;
+function loadLevel(levelNum) {
+  const level = LEVELS[levelNum] || LEVELS[1];
+  gameState.currentLevel = levelNum;
+  gameState.selectedTowerId = 1;
+  gameState.windSpeed = level.windSpeed;
+  gameState.maxResources = level.maxResources;
+  gameState.resources = level.maxResources;
+  gameState.obstacles = level.obstacles;
+  gameState.windTowers = createWindTowers(levelNum);
+  gameState.isEqualized = false;
+  gameState.collisionTimer = 0;
   updateHudStatus();
+}
+
+btnStart.addEventListener('click', () => {
+  loadLevel(gameState.currentLevel);
   showScreen('playing');
 });
 
@@ -113,9 +135,7 @@ btnInstructionsBack.addEventListener('click', () => showScreen('menu'));
 
 document.querySelectorAll('.level-card').forEach((card) => {
   card.addEventListener('click', () => {
-    gameState.currentLevel = Number(card.dataset.level);
-    gameState.resources = gameState.maxResources;
-    updateHudStatus();
+    loadLevel(Number(card.dataset.level));
     showScreen('playing');
   });
 });
@@ -158,7 +178,7 @@ function checkRotorCollision(tower, candidateAngle) {
       }
     }
 
-    for (const slag of COOLING_SLAG_OBSTACLES) {
+    for (const slag of gameState.obstacles) {
       if (Math.hypot(cupX - slag.x, cupY - slag.y) < cupRadius + slag.r) {
         return 'Cooling slag obstacle!';
       }
@@ -512,7 +532,7 @@ function drawFoundryBackground() {
   drawMetalPlatforms();
 
   // Cooling slag obstacles
-  for (const slag of COOLING_SLAG_OBSTACLES) {
+  for (const slag of gameState.obstacles) {
     ctx.beginPath();
     ctx.arc(slag.x, slag.y, slag.r, 0, Math.PI * 2);
     ctx.fillStyle = '#3d251e';
