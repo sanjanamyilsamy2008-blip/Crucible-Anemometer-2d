@@ -145,13 +145,14 @@ const COOLING_SLAG_OBSTACLES = [
 const LEVELS = {
   1: {
     name: 'Smelting Floor',
-    windSpeed: 70,
-    maxResources: 120,
+    windSpeed: 60,
+    maxResources: 200,
+    tolerance: 5,
     platforms: PLATFORMS,
     obstacles: [],
     towers: [
-      { id: 1, x: 240, y: 546, height: 170, windSpeed: 12, initialAngle: -Math.PI / 2 },
-      { id: 2, x: 480, y: 310, height: 125, windSpeed: 50, initialAngle: Math.PI / 2 },
+      { id: 1, x: 240, y: 546, height: 170, windSpeed: 24, initialAngle: -0.35 },
+      { id: 2, x: 480, y: 310, height: 125, windSpeed: 38, initialAngle: 0.35 },
       { id: 3, x: 720, y: 546, height: 170, windSpeed: 31, initialAngle: 0 },
     ],
   },
@@ -603,9 +604,10 @@ function updateTowers(dt) {
   }
 
   // Check gauge equalization across all towers
+  const tolerance = (LEVELS[gameState.currentLevel] && LEVELS[gameState.currentLevel].tolerance) || 3;
   const speeds = gameState.windTowers.map((t) => t.windSpeed);
   gameState.windSpread = Math.max(...speeds) - Math.min(...speeds);
-  gameState.isEqualized = gameState.windSpread <= 3;
+  gameState.isEqualized = gameState.windSpread <= tolerance;
   if (gameState.isEqualized && gameState.tutorialStep === 3) {
     gameState.tutorialStep = 4;
     updateTutorialUI();
