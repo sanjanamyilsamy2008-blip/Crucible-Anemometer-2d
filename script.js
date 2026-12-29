@@ -1,3 +1,76 @@
+const SoundFX = {
+  ctx: null,
+  furnaceStarted: false,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  playButton() {
+    this.init();
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(240, this.ctx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.06);
+  },
+  playRotor() {
+    this.init();
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(320, this.ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.08);
+  },
+  playVictory() {
+    this.init();
+    if (!this.ctx) return;
+    [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const start = this.ctx.currentTime + idx * 0.09;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.09, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.35);
+    });
+  },
+  startFurnace() {
+    this.init();
+    if (!this.ctx || this.furnaceStarted) return;
+    this.furnaceStarted = true;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(55, this.ctx.currentTime);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(120, this.ctx.currentTime);
+    gain.gain.setValueAtTime(0.025, this.ctx.currentTime);
+    osc.connect(filter).connect(gain).connect(this.ctx.destination);
+    osc.start();
+  },
+};
+
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 
@@ -246,7 +319,12 @@ btnVictoryMenu.addEventListener('click', () => {
   showScreen('menu');
 });
 
+document.querySelectorAll('button').forEach((btn) => {
+  btn.addEventListener('click', () => SoundFX.playButton());
+});
+
 btnStart.addEventListener('click', () => {
+  SoundFX.startFurnace();
   loadLevel(gameState.currentLevel);
   showScreen('playing');
 });
@@ -349,6 +427,7 @@ canvas.addEventListener('mousedown', (e) => {
       if (gameState.resources >= 5) {
         tower.manualSpinVelocity += e.button === 2 ? -4.5 : 4.5;
         gameState.resources = Math.max(0, gameState.resources - 5);
+        SoundFX.playRotor();
         recordValidAction();
         if (gameState.tutorialStep === 1) gameState.tutorialStep = 2;
       }
@@ -500,6 +579,7 @@ function updateTowers(dt) {
   if (gameState.isEqualized && gameState.screen === 'playing' && !gameState.levelCompleted) {
     gameState.levelCompleted = true;
     gameState.completionAnimTime = 0;
+    SoundFX.playVictory();
     const res = Math.ceil(gameState.resources);
     victoryStats.textContent = `All tower gauges equalized! Energy remaining: ${res} / ${gameState.maxResources}`;
     showScreen('victory');
