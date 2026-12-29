@@ -14,6 +14,18 @@ const btnInstructions = document.getElementById('btn-instructions');
 const btnLevelsBack = document.getElementById('btn-levels-back');
 const btnInstructionsBack = document.getElementById('btn-instructions-back');
 
+const PLATFORMS = [
+  { x: 160, y: 420, w: 200, h: 12 },
+  { x: 600, y: 420, w: 200, h: 12 },
+  { x: 350, y: 310, w: 260, h: 12 },
+];
+
+const COOLING_SLAG_OBSTACLES = [
+  { x: 222, y: 372, r: 18 },
+  { x: 480, y: 268, r: 20 },
+  { x: 738, y: 365, r: 18 },
+];
+
 function createWindTowers() {
   const configs = [
     { id: 1, x: 180, y: 546, height: 180, windSpeed: 18 },
@@ -36,6 +48,7 @@ function createWindTowers() {
     maxWindSpeed: 60,
     phaseOffset: Math.random() * Math.PI * 2,
     manualSpinVelocity: 0,
+    collisionFlash: 0,
     status: 'normal',
   }));
 }
@@ -48,6 +61,8 @@ const gameState = {
   maxResources: 100,
   isEqualized: false,
   windSpread: 0,
+  collisionMessage: '',
+  collisionTimer: 0,
   isDraggingRotor: false,
   lastDragAngle: 0,
   keys: {},
@@ -118,7 +133,47 @@ function updateHudStatus() {
   const eqLabel = gameState.isEqualized
     ? 'EQUALIZED!'
     : `Spread: ${Math.round(gameState.windSpread)} m/s`;
-  statusText.textContent = `T${gameState.selectedTowerId} (${deg}°) | ${eqLabel}`;
+  const msg = gameState.collisionTimer > 0 ? ` | ${gameState.collisionMessage}` : '';
+  statusText.textContent = `T${gameState.selectedTowerId} (${deg}°) | ${eqLabel}${msg}`;
+}
+
+function circleRectCollides(cx, cy, cr, rx, ry, rw, rh) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy < cr * cr;
+}
+
+function checkRotorCollision(tower, candidateAngle) {
+  const cupRadius = 12;
+  for (let i = 0; i < 3; i++) {
+    const armAngle = candidateAngle + (i * Math.PI * 2) / 3;
+    const cupX = tower.rotorX + Math.cos(armAngle) * tower.rotorRadius;
+    const cupY = tower.rotorY + Math.sin(armAngle) * tower.rotorRadius;
+
+    for (const p of PLATFORMS) {
+      if (circleRectCollides(cupX, cupY, cupRadius, p.x, p.y, p.w, p.h)) {
+        return 'Platform collision!';
+      }
+    }
+
+    for (const slag of COOLING_SLAG_OBSTACLES) {
+      if (Math.hypot(cupX - slag.x, cupY - slag.y) < cupRadius + slag.r) {
+        return 'Cooling slag obstacle!';
+      }
+    }
+  }
+
+  for (const other of gameState.windTowers) {
+    if (other.id === tower.id) continue;
+    const dist = Math.hypot(tower.rotorX - other.rotorX, tower.rotorY - other.rotorY);
+    if (dist < tower.rotorRadius + other.rotorRadius) {
+      return 'Rotor-to-rotor collision!';
+    }
+  }
+
+  return null;
 }
 
 canvas.addEventListener('mousedown', (e) => {
@@ -166,9 +221,18 @@ canvas.addEventListener('mousemove', (e) => {
 
   const cost = Math.abs(delta) * 4;
   if (gameState.resources > 0) {
-    tower.rotorAngle += delta;
-    tower.manualSpinVelocity = delta * 12;
-    gameState.resources = Math.max(0, gameState.resources - cost);
+    const candidateAngle = tower.rotorAngle + delta;
+    const hit = checkRotorCollision(tower, candidateAngle);
+    if (hit) {
+      tower.manualSpinVelocity = 0;
+      tower.collisionFlash = 0.4;
+      gameState.collisionMessage = hit;
+      gameState.collisionTimer = 1.2;
+    } else {
+      tower.rotorAngle = candidateAngle;
+      tower.manualSpinVelocity = delta * 12;
+      gameState.resources = Math.max(0, gameState.resources - cost);
+    }
   }
   gameState.lastDragAngle = currentAngle;
   updateHudStatus();
@@ -210,8 +274,23 @@ function updateTowers(dt) {
       }
     }
 
-    tower.rotorAngle += (tower.windSpeed * 0.04 + tower.manualSpinVelocity) * dt;
+    const angleStep = (tower.windSpeed * 0.04 + tower.manualSpinVelocity) * dt;
+    const candidateAngle = tower.rotorAngle + angleStep;
+    const hit = checkRotorCollision(tower, candidateAngle);
+    if (hit) {
+      tower.manualSpinVelocity = 0;
+      tower.collisionFlash = 0.35;
+      if (tower.id === gameState.selectedTowerId) {
+        gameState.collisionMessage = hit;
+        gameState.collisionTimer = 1.0;
+      }
+    } else {
+      tower.rotorAngle = candidateAngle;
+    }
     tower.manualSpinVelocity *= Math.pow(0.15, dt);
+    if (tower.collisionFlash > 0) {
+      tower.collisionFlash = Math.max(0, tower.collisionFlash - dt);
+    }
 
     // Connect rotor angle & spin velocity to wind-speed value
     const angleFactor = (Math.sin(tower.rotorAngle) + 1) / 2;
@@ -239,6 +318,9 @@ function updateTowers(dt) {
 function update(dt) {
   gameState.elapsed += dt;
   gameState.anemometerAngle += gameState.windSpeed * 0.025 * dt;
+  if (gameState.collisionTimer > 0) {
+    gameState.collisionTimer = Math.max(0, gameState.collisionTimer - dt);
+  }
   updateTowers(dt);
   if (gameState.screen === 'playing') {
     updateHudStatus();
@@ -384,16 +466,10 @@ function drawMoltenSlag() {
 }
 
 function drawMetalPlatforms() {
-  const platforms = [
-    { x: 160, y: 420, w: 200 },
-    { x: 600, y: 420, w: 200 },
-    { x: 350, y: 310, w: 260 },
-  ];
-
-  for (const p of platforms) {
+  for (const p of PLATFORMS) {
     // Platform deck
     ctx.fillStyle = '#2b1d15';
-    ctx.fillRect(p.x, p.y, p.w, 12);
+    ctx.fillRect(p.x, p.y, p.w, p.h);
     ctx.fillStyle = '#5c3820';
     ctx.fillRect(p.x, p.y, p.w, 3);
 
@@ -434,6 +510,17 @@ function drawFoundryBackground() {
   drawFurnaces();
   drawMoltenSlag();
   drawMetalPlatforms();
+
+  // Cooling slag obstacles
+  for (const slag of COOLING_SLAG_OBSTACLES) {
+    ctx.beginPath();
+    ctx.arc(slag.x, slag.y, slag.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#3d251e';
+    ctx.fill();
+    ctx.strokeStyle = '#ff6b2b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
 
   // Rising embers
   for (const e of gameState.embers) {
@@ -548,6 +635,14 @@ function drawWindTower(tower) {
 
   // Rotor at tower top
   drawAnemometer(rotorX, rotorY, rotorRadius, rotorAngle, id === gameState.selectedTowerId);
+
+  if (tower.collisionFlash > 0) {
+    ctx.beginPath();
+    ctx.arc(rotorX, rotorY, rotorRadius + 16, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 77, 46, ${Math.min(1, tower.collisionFlash * 2.5)})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
 
   // Individual wind-speed gauge beside the tower
   const gaugeW = 10;
