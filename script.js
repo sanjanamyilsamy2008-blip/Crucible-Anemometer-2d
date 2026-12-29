@@ -59,9 +59,9 @@ const LEVELS = {
       { x: 700, y: 240, w: 150, h: 12 },
     ],
     obstacles: [
-      { x: 235, y: 365, r: 18 },
-      { x: 480, y: 268, r: 20 },
-      { x: 725, y: 365, r: 18 },
+      { x: 235, y: 365, baseX: 235, baseY: 365, r: 18, moveX: 28, moveY: 14, speed: 1.3, phase: 0 },
+      { x: 480, y: 268, baseX: 480, baseY: 268, r: 20, moveX: 45, moveY: 0, speed: 1.1, phase: 1.5 },
+      { x: 725, y: 365, baseX: 725, baseY: 365, r: 18, moveX: 28, moveY: 14, speed: 1.3, phase: 3.1 },
     ],
     towers: [
       { id: 1, x: 185, y: 546, height: 175, windSpeed: 14, initialAngle: -Math.PI / 2 },
@@ -480,6 +480,12 @@ function update(dt) {
   }
   if (gameState.collisionTimer > 0) {
     gameState.collisionTimer = Math.max(0, gameState.collisionTimer - dt);
+  }
+  for (const slag of gameState.obstacles) {
+    if (slag.baseX !== undefined) {
+      slag.x = slag.baseX + Math.sin(gameState.elapsed * slag.speed + slag.phase) * slag.moveX;
+      slag.y = slag.baseY + Math.cos(gameState.elapsed * slag.speed + slag.phase) * slag.moveY;
+    }
   }
   updateTowers(dt);
   if (gameState.screen === 'playing') {
