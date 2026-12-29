@@ -18,6 +18,7 @@
       </div>
       <div class="hud-right">
         <span id="status-text">Forge Active</span>
+        <button id="btn-hud-pause" class="hud-btn" title="Pause (P / Esc)">⏸</button>
         <button id="btn-hud-restart" class="hud-btn" title="Restart Level (R)">↺</button>
         <button id="btn-hud-menu" class="hud-btn" title="Main Menu">☰</button>
       </div>
@@ -34,6 +35,32 @@
         <button id="btn-tutorial-skip" class="tutorial-skip">Skip</button>
       </div>
       <p id="tutorial-text">Click any rotor or press 1–3 to select a tower.</p>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="overlay-screen hidden">
+      <div class="menu-panel">
+        <p class="subtitle">FORGE HALTED</p>
+        <h2 class="panel-title">PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="menu-btn primary">Resume</button>
+          <button id="btn-pause-restart" class="menu-btn">Restart Level</button>
+          <button id="btn-pause-menu" class="menu-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+      <div class="menu-panel">
+        <p class="subtitle">ENERGY DEPLETED</p>
+        <h2 class="panel-title">GAME OVER</h2>
+        <p class="victory-stats">You ran out of adjustment energy before equalizing the gauges.</p>
+        <div class="menu-buttons">
+          <button id="btn-gameover-retry" class="menu-btn primary">Retry Level</button>
+          <button id="btn-gameover-menu" class="menu-btn">Main Menu</button>
+        </div>
+      </div>
     </div>
 
     <!-- Level Complete / Victory Screen -->

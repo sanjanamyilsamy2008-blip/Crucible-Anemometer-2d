@@ -90,13 +90,36 @@ const tutorialStepLabel = document.getElementById('tutorial-step-label');
 const tutorialText = document.getElementById('tutorial-text');
 const btnTutorialSkip = document.getElementById('btn-tutorial-skip');
 const victoryScreen = document.getElementById('victory-screen');
+const pauseScreen = document.getElementById('pause-screen');
+const gameoverScreen = document.getElementById('gameover-screen');
 const victoryStats = document.getElementById('victory-stats');
+const btnHudPause = document.getElementById('btn-hud-pause');
+const btnResume = document.getElementById('btn-resume');
+const btnPauseRestart = document.getElementById('btn-pause-restart');
+const btnPauseMenu = document.getElementById('btn-pause-menu');
+const btnGameoverRetry = document.getElementById('btn-gameover-retry');
+const btnGameoverMenu = document.getElementById('btn-gameover-menu');
 const btnNextLevel = document.getElementById('btn-next-level');
 const btnReplayLevel = document.getElementById('btn-replay-level');
 const btnVictoryMenu = document.getElementById('btn-victory-menu');
 
 const btnHudRestart = document.getElementById('btn-hud-restart');
 const btnHudMenu = document.getElementById('btn-hud-menu');
+
+btnHudPause.addEventListener('click', () => {
+  if (gameState.screen === 'playing') showScreen('paused');
+});
+btnResume.addEventListener('click', () => showScreen('playing'));
+btnPauseRestart.addEventListener('click', () => {
+  loadLevel(gameState.currentLevel);
+  showScreen('playing');
+});
+btnPauseMenu.addEventListener('click', () => showScreen('menu'));
+btnGameoverRetry.addEventListener('click', () => {
+  loadLevel(gameState.currentLevel);
+  showScreen('playing');
+});
+btnGameoverMenu.addEventListener('click', () => showScreen('menu'));
 
 btnHudRestart.addEventListener('click', () => loadLevel(gameState.currentLevel));
 btnHudMenu.addEventListener('click', () => showScreen('menu'));
@@ -228,6 +251,8 @@ function showScreen(screenName) {
   startScreen.classList.toggle('hidden', screenName !== 'menu');
   levelScreen.classList.toggle('hidden', screenName !== 'levels');
   instructionsScreen.classList.toggle('hidden', screenName !== 'instructions');
+  pauseScreen.classList.toggle('hidden', screenName !== 'paused');
+  gameoverScreen.classList.toggle('hidden', screenName !== 'gameover');
   victoryScreen.classList.toggle('hidden', screenName !== 'victory');
   hud.classList.toggle('hidden', screenName !== 'playing');
   hudTelemetry.classList.toggle('hidden', screenName !== 'playing');
@@ -482,6 +507,15 @@ window.addEventListener('mouseup', () => {
 
 window.addEventListener('keydown', (e) => {
   gameState.keys[e.key] = true;
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+    if (gameState.screen === 'playing') {
+      showScreen('paused');
+      return;
+    } else if (gameState.screen === 'paused') {
+      showScreen('playing');
+      return;
+    }
+  }
   if (gameState.screen !== 'playing') return;
 
   if (e.key === 'r' || e.key === 'R') {
@@ -583,10 +617,13 @@ function updateTowers(dt) {
     const res = Math.ceil(gameState.resources);
     victoryStats.textContent = `All tower gauges equalized! Energy remaining: ${res} / ${gameState.maxResources}`;
     showScreen('victory');
+  } else if (gameState.resources <= 0 && !gameState.isEqualized && gameState.screen === 'playing') {
+    showScreen('gameover');
   }
 }
 
 function update(dt) {
+  if (gameState.screen === 'paused') return;
   gameState.elapsed += dt;
   gameState.anemometerAngle += gameState.windSpeed * 0.025 * dt;
   if (gameState.levelCompleted) {
@@ -997,7 +1034,12 @@ function drawWindTower(tower) {
 function render() {
   drawFoundryBackground();
 
-  if (gameState.screen === 'playing' || gameState.screen === 'victory') {
+  if (
+    gameState.screen === 'playing' ||
+    gameState.screen === 'victory' ||
+    gameState.screen === 'paused' ||
+    gameState.screen === 'gameover'
+  ) {
     ctx.lineWidth = 1.5;
     for (const s of gameState.windStreaks) {
       ctx.strokeStyle = `rgba(255, 179, 71, ${s.alpha})`;
