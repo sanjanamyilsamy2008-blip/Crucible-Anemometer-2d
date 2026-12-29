@@ -6,6 +6,7 @@ const levelScreen = document.getElementById('level-screen');
 const instructionsScreen = document.getElementById('instructions-screen');
 const hud = document.getElementById('hud');
 const resourceBadge = document.getElementById('resource-badge');
+const gravityBadge = document.getElementById('gravity-badge');
 const statusText = document.getElementById('status-text');
 const tutorialBox = document.getElementById('tutorial-box');
 const tutorialStepLabel = document.getElementById('tutorial-step-label');
@@ -102,6 +103,9 @@ const gameState = {
   levelCompleted: false,
   completionAnimTime: 0,
   windSpread: 0,
+  gravityDir: 0, // 0: DOWN, 1: LEFT, 2: UP, 3: RIGHT (90° CW per step)
+  validActionCount: 0,
+  keyActionAccum: 0,
   collisionMessage: '',
   collisionTimer: 0,
   tutorialStep: 1, // 1: select, 2: rotate/adjust, 3: equalize, 4: done, 0: skipped
@@ -172,6 +176,15 @@ btnTutorialSkip.addEventListener('click', () => {
   updateTutorialUI();
 });
 
+const GRAVITY_LABELS = ['↓ DOWN', '← LEFT', '↑ UP', '→ RIGHT'];
+
+function recordValidAction() {
+  gameState.validActionCount += 1;
+  if (gameState.validActionCount % 5 === 0) {
+    gameState.gravityDir = (gameState.gravityDir + 1) % 4;
+  }
+}
+
 function loadLevel(levelNum) {
   const level = LEVELS[levelNum] || LEVELS[1];
   gameState.currentLevel = levelNum;
@@ -187,6 +200,9 @@ function loadLevel(levelNum) {
   gameState.isEqualized = false;
   gameState.levelCompleted = false;
   gameState.completionAnimTime = 0;
+  gameState.gravityDir = 0;
+  gameState.validActionCount = 0;
+  gameState.keyActionAccum = 0;
   gameState.collisionTimer = 0;
   gameState.tutorialStep = levelNum === 1 ? 1 : 0;
   updateHudStatus();
@@ -239,6 +255,8 @@ function updateHudStatus() {
   const res = Math.ceil(gameState.resources);
   resourceBadge.textContent = `Energy: ${res} / ${gameState.maxResources}`;
   resourceBadge.classList.toggle('low', res <= 20);
+  const gravLabel = GRAVITY_LABELS[gameState.gravityDir];
+  gravityBadge.textContent = `Gravity: ${gravLabel} (${gameState.validActionCount % 5}/5)`;
   const eqLabel = gameState.isEqualized
     ? 'EQUALIZED!'
     : `Spread: ${Math.round(gameState.windSpread)} m/s`;
@@ -304,6 +322,7 @@ canvas.addEventListener('mousedown', (e) => {
       if (gameState.resources >= 5) {
         tower.manualSpinVelocity += e.button === 2 ? -4.5 : 4.5;
         gameState.resources = Math.max(0, gameState.resources - 5);
+        recordValidAction();
         if (gameState.tutorialStep === 1) gameState.tutorialStep = 2;
       }
       updateHudStatus();
@@ -389,6 +408,11 @@ function updateTowers(dt) {
       }
       if (adjusted) {
         gameState.resources = Math.max(0, gameState.resources - 12 * dt);
+        gameState.keyActionAccum += dt;
+        if (gameState.keyActionAccum >= 0.35) {
+          gameState.keyActionAccum = 0;
+          recordValidAction();
+        }
         if (gameState.tutorialStep === 2) {
           gameState.tutorialStep = 3;
           updateTutorialUI();
@@ -462,12 +486,21 @@ function update(dt) {
     updateHudStatus();
   }
 
+  const gravVectors = [
+    { gx: 0, gy: -1 }, // DOWN gravity -> embers rise UP
+    { gx: 1, gy: 0 },  // LEFT gravity -> embers drift RIGHT
+    { gx: 0, gy: 1 },  // UP gravity -> embers fall DOWN
+    { gx: -1, gy: 0 }, // RIGHT gravity -> embers drift LEFT
+  ];
+  const gv = gravVectors[gameState.gravityDir];
+
   for (const e of gameState.embers) {
-    e.x += e.vx * dt;
-    e.y += e.vy * dt;
+    const speed = Math.hypot(e.vx, e.vy);
+    e.x += (gv.gx * speed + e.vx * 0.25) * dt;
+    e.y += (gv.gy * speed + e.vy * 0.25) * dt;
     e.alpha -= 0.12 * dt;
-    if (e.y < -10 || e.alpha <= 0) {
-      Object.assign(e, createEmber(false));
+    if (e.y < -10 || e.y > canvas.height + 10 || e.x < -10 || e.x > canvas.width + 10 || e.alpha <= 0) {
+      Object.assign(e, createEmber(true));
     }
   }
 
