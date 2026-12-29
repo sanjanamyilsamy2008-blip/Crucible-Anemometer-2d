@@ -7,6 +7,10 @@ const instructionsScreen = document.getElementById('instructions-screen');
 const hud = document.getElementById('hud');
 const resourceBadge = document.getElementById('resource-badge');
 const statusText = document.getElementById('status-text');
+const tutorialBox = document.getElementById('tutorial-box');
+const tutorialStepLabel = document.getElementById('tutorial-step-label');
+const tutorialText = document.getElementById('tutorial-text');
+const btnTutorialSkip = document.getElementById('btn-tutorial-skip');
 
 const btnStart = document.getElementById('btn-start');
 const btnLevels = document.getElementById('btn-levels');
@@ -71,6 +75,7 @@ const gameState = {
   windSpread: 0,
   collisionMessage: '',
   collisionTimer: 0,
+  tutorialStep: 1, // 1: select, 2: rotate/adjust, 3: equalize, 4: done, 0: skipped
   isDraggingRotor: false,
   lastDragAngle: 0,
   keys: {},
@@ -109,6 +114,30 @@ function showScreen(screenName) {
   hud.classList.toggle('hidden', screenName !== 'playing');
 }
 
+const TUTORIAL_STEPS = {
+  1: { label: 'STEP 1 OF 3 — SELECT', text: 'Click any rotor or press keys 1–3 to select a tower.' },
+  2: { label: 'STEP 2 OF 3 — ROTATE & ADJUST', text: 'Drag the rotor or hold A/D (or ←/→) to spin it and adjust its wind-speed gauge.' },
+  3: { label: 'STEP 3 OF 3 — EQUALIZE', text: 'Adjust all 3 towers until their wind-speed gauges are within 3 m/s of each other!' },
+  4: { label: 'TUTORIAL COMPLETE', text: 'Great job! All tower gauges are equalized.' },
+};
+
+function updateTutorialUI() {
+  const show = gameState.screen === 'playing' && gameState.currentLevel === 1 && gameState.tutorialStep > 0;
+  tutorialBox.classList.toggle('hidden', !show);
+  if (!show) return;
+
+  const step = TUTORIAL_STEPS[gameState.tutorialStep];
+  if (step) {
+    tutorialStepLabel.textContent = step.label;
+    tutorialText.textContent = step.text;
+  }
+}
+
+btnTutorialSkip.addEventListener('click', () => {
+  gameState.tutorialStep = 0;
+  updateTutorialUI();
+});
+
 function loadLevel(levelNum) {
   const level = LEVELS[levelNum] || LEVELS[1];
   gameState.currentLevel = levelNum;
@@ -120,7 +149,9 @@ function loadLevel(levelNum) {
   gameState.windTowers = createWindTowers(levelNum);
   gameState.isEqualized = false;
   gameState.collisionTimer = 0;
+  gameState.tutorialStep = levelNum === 1 ? 1 : 0;
   updateHudStatus();
+  updateTutorialUI();
 }
 
 btnStart.addEventListener('click', () => {

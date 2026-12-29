@@ -76,6 +76,56 @@ body {
   border-color: #ff4d2e;
 }
 
+/* Level 1 Tutorial Box */
+#tutorial-box {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 90%);
+  padding: 12px 16px;
+  background: rgba(18, 11, 7, 0.92);
+  border: 1.5px solid #ff8c3a;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  z-index: 6;
+}
+
+.tutorial-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+#tutorial-step-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #ffb347;
+}
+
+.tutorial-skip {
+  background: none;
+  border: 1px solid #5c3820;
+  color: #d6c3b2;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tutorial-skip:hover {
+  border-color: #ff8c3a;
+  color: #fff3e6;
+}
+
+#tutorial-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #f4e8dc;
+}
+
 #status-text {
   color: #d6b89c;
   background: rgba(18, 11, 7, 0.82);
