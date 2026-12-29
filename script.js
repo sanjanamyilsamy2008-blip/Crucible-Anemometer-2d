@@ -839,4 +839,30 @@ function render() {
       if (gameState.levelCompleted) {
         const ringRadius = 36 + ((gameState.completionAnimTime * 45) % 45);
         const ringAlpha = 1 - ((gameState.completionAnimTime * 45) % 45) / 45;
-        ctx.strokeStyle = `rgba(255, 179, 71, ${ringAlpha * 0.8})
+        ctx.strokeStyle = `rgba(255, 179, 71, ${ringAlpha * 0.8})`;
+        ctx.lineWidth = 2;
+        for (const t of gameState.windTowers) {
+          ctx.beginPath();
+          ctx.arc(t.rotorX, t.rotorY, ringRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+}
+
+function gameLoop(timestamp) {
+  if (!gameState.lastTime) {
+    gameState.lastTime = timestamp;
+  }
+  const dt = Math.min((timestamp - gameState.lastTime) / 1000, 0.1);
+  gameState.lastTime = timestamp;
+
+  update(dt);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
