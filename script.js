@@ -5,6 +5,7 @@ const startScreen = document.getElementById('start-screen');
 const levelScreen = document.getElementById('level-screen');
 const instructionsScreen = document.getElementById('instructions-screen');
 const hud = document.getElementById('hud');
+const resourceBadge = document.getElementById('resource-badge');
 const statusText = document.getElementById('status-text');
 
 const btnStart = document.getElementById('btn-start');
@@ -43,6 +44,8 @@ const gameState = {
   screen: 'menu', // 'menu' | 'levels' | 'instructions' | 'playing'
   currentLevel: 1,
   selectedTowerId: 1,
+  resources: 100,
+  maxResources: 100,
   isDraggingRotor: false,
   lastDragAngle: 0,
   keys: {},
@@ -81,7 +84,8 @@ function showScreen(screenName) {
 }
 
 btnStart.addEventListener('click', () => {
-  statusText.textContent = `Level ${gameState.currentLevel} — Forge Active`;
+  gameState.resources = gameState.maxResources;
+  updateHudStatus();
   showScreen('playing');
 });
 
@@ -93,7 +97,8 @@ btnInstructionsBack.addEventListener('click', () => showScreen('menu'));
 document.querySelectorAll('.level-card').forEach((card) => {
   card.addEventListener('click', () => {
     gameState.currentLevel = Number(card.dataset.level);
-    statusText.textContent = `T${gameState.selectedTowerId} | Click rotor or A/D / ←/→ to spin, 1-4 to switch`;
+    gameState.resources = gameState.maxResources;
+    updateHudStatus();
     showScreen('playing');
   });
 });
@@ -105,6 +110,9 @@ function getNormalizedAngleDeg(rad) {
 function updateHudStatus() {
   const tower = gameState.windTowers.find((t) => t.id === gameState.selectedTowerId);
   const deg = tower ? getNormalizedAngleDeg(tower.rotorAngle) : 0;
+  const res = Math.ceil(gameState.resources);
+  resourceBadge.textContent = `Energy: ${res} / ${gameState.maxResources}`;
+  resourceBadge.classList.toggle('low', res <= 20);
   statusText.textContent = `T${gameState.selectedTowerId} | Angle: ${deg}° | Drag/Click or A/D / ←/→, 1-4`;
 }
 
@@ -124,7 +132,10 @@ canvas.addEventListener('mousedown', (e) => {
       gameState.selectedTowerId = tower.id;
       gameState.isDraggingRotor = true;
       gameState.lastDragAngle = Math.atan2(dy, dx);
-      tower.manualSpinVelocity += e.button === 2 ? -4.5 : 4.5;
+      if (gameState.resources >= 5) {
+        tower.manualSpinVelocity += e.button === 2 ? -4.5 : 4.5;
+        gameState.resources = Math.max(0, gameState.resources - 5);
+      }
       updateHudStatus();
       break;
     }
@@ -148,8 +159,12 @@ canvas.addEventListener('mousemove', (e) => {
   if (delta > Math.PI) delta -= Math.PI * 2;
   if (delta < -Math.PI) delta += Math.PI * 2;
 
-  tower.rotorAngle += delta;
-  tower.manualSpinVelocity = delta * 12;
+  const cost = Math.abs(delta) * 4;
+  if (gameState.resources > 0) {
+    tower.rotorAngle += delta;
+    tower.manualSpinVelocity = delta * 12;
+    gameState.resources = Math.max(0, gameState.resources - cost);
+  }
   gameState.lastDragAngle = currentAngle;
   updateHudStatus();
 });
@@ -175,12 +190,18 @@ window.addEventListener('keyup', (e) => {
 function updateTowers(dt) {
   for (const tower of gameState.windTowers) {
     // Keyboard control for selected tower
-    if (tower.id === gameState.selectedTowerId && gameState.screen === 'playing') {
+    if (tower.id === gameState.selectedTowerId && gameState.screen === 'playing' && gameState.resources > 0) {
+      let adjusted = false;
       if (gameState.keys['ArrowLeft'] || gameState.keys['a'] || gameState.keys['A']) {
         tower.manualSpinVelocity -= 18 * dt;
+        adjusted = true;
       }
       if (gameState.keys['ArrowRight'] || gameState.keys['d'] || gameState.keys['D']) {
         tower.manualSpinVelocity += 18 * dt;
+        adjusted = true;
+      }
+      if (adjusted) {
+        gameState.resources = Math.max(0, gameState.resources - 12 * dt);
       }
     }
 
