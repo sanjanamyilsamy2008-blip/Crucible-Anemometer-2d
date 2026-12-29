@@ -13,6 +13,31 @@ const btnInstructions = document.getElementById('btn-instructions');
 const btnLevelsBack = document.getElementById('btn-levels-back');
 const btnInstructionsBack = document.getElementById('btn-instructions-back');
 
+function createWindTowers() {
+  const configs = [
+    { id: 1, x: 180, y: 546, height: 180, windSpeed: 18 },
+    { id: 2, x: 380, y: 310, height: 130, windSpeed: 34 },
+    { id: 3, x: 580, y: 310, height: 145, windSpeed: 46 },
+    { id: 4, x: 780, y: 546, height: 195, windSpeed: 24 },
+  ];
+
+  return configs.map((cfg) => ({
+    id: cfg.id,
+    x: cfg.x,
+    y: cfg.y,
+    height: cfg.height,
+    rotorX: cfg.x,
+    rotorY: cfg.y - cfg.height,
+    rotorRadius: 34,
+    rotorAngle: Math.random() * Math.PI * 2,
+    windSpeed: cfg.windSpeed,
+    baseWindSpeed: cfg.windSpeed,
+    maxWindSpeed: 60,
+    phaseOffset: Math.random() * Math.PI * 2,
+    status: 'normal',
+  }));
+}
+
 const gameState = {
   screen: 'menu', // 'menu' | 'levels' | 'instructions' | 'playing'
   currentLevel: 1,
@@ -20,6 +45,7 @@ const gameState = {
   elapsed: 0,
   windSpeed: 120,
   anemometerAngle: 0,
+  windTowers: createWindTowers(),
   embers: Array.from({ length: 55 }, () => createEmber(true)),
   windStreaks: Array.from({ length: 28 }, () => ({
     x: Math.random() * canvas.width,
@@ -67,9 +93,33 @@ document.querySelectorAll('.level-card').forEach((card) => {
   });
 });
 
+function updateTowers(dt) {
+  for (const tower of gameState.windTowers) {
+    // Independent wind speed fluctuation per tower
+    tower.windSpeed = Math.max(
+      5,
+      Math.min(
+        tower.maxWindSpeed,
+        tower.baseWindSpeed + Math.sin(gameState.elapsed * 1.4 + tower.phaseOffset) * 8
+      )
+    );
+
+    tower.rotorAngle += tower.windSpeed * 0.12 * dt;
+
+    if (tower.windSpeed >= 45) {
+      tower.status = 'critical';
+    } else if (tower.windSpeed >= 30) {
+      tower.status = 'warning';
+    } else {
+      tower.status = 'normal';
+    }
+  }
+}
+
 function update(dt) {
   gameState.elapsed += dt;
   gameState.anemometerAngle += gameState.windSpeed * 0.025 * dt;
+  updateTowers(dt);
 
   for (const e of gameState.embers) {
     e.x += e.vx * dt;
@@ -301,6 +351,76 @@ function drawAnemometer(cx, cy, radius, angle) {
   ctx.restore();
 }
 
+function drawWindTower(tower) {
+  const { x, y, rotorX, rotorY, rotorRadius, rotorAngle, windSpeed, maxWindSpeed, status, id } = tower;
+
+  // Tower base pedestal
+  ctx.fillStyle = '#2b1d15';
+  ctx.fillRect(x - 18, y - 10, 36, 10);
+  ctx.strokeStyle = '#5c3820';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x - 18, y - 10, 36, 10);
+
+  // Tapered lattice mast
+  ctx.strokeStyle = '#6b4730';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y - 10);
+  ctx.lineTo(rotorX - 4, rotorY);
+  ctx.moveTo(x + 10, y - 10);
+  ctx.lineTo(rotorX + 4, rotorY);
+  ctx.stroke();
+
+  // Cross bracing
+  ctx.strokeStyle = '#4a2e1b';
+  ctx.lineWidth = 1.5;
+  const steps = 4;
+  for (let i = 0; i < steps; i++) {
+    const t1 = i / steps;
+    const t2 = (i + 1) / steps;
+    const y1 = y - 10 - (y - 10 - rotorY) * t1;
+    const y2 = y - 10 - (y - 10 - rotorY) * t2;
+    const w1 = 10 - 6 * t1;
+    const w2 = 10 - 6 * t2;
+    ctx.beginPath();
+    ctx.moveTo(x - w1, y1);
+    ctx.lineTo(x + w2, y2);
+    ctx.moveTo(x + w1, y1);
+    ctx.lineTo(x - w2, y2);
+    ctx.stroke();
+  }
+
+  // Rotor at tower top
+  drawAnemometer(rotorX, rotorY, rotorRadius, rotorAngle);
+
+  // Individual wind-speed gauge beside the tower
+  const gaugeW = 10;
+  const gaugeH = 54;
+  const gx = x + 22;
+  const gy = rotorY + 12;
+  const ratio = Math.min(1, windSpeed / maxWindSpeed);
+
+  ctx.fillStyle = 'rgba(15, 9, 6, 0.85)';
+  ctx.fillRect(gx, gy, gaugeW, gaugeH);
+  ctx.strokeStyle = '#5c3820';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(gx, gy, gaugeW, gaugeH);
+
+  const fillColor =
+    status === 'critical' ? '#ff4d2e' : status === 'warning' ? '#ffb347' : '#58d68d';
+  const fillH = gaugeH * ratio;
+  ctx.fillStyle = fillColor;
+  ctx.fillRect(gx + 1, gy + gaugeH - fillH, gaugeW - 2, fillH);
+
+  // Numeric wind-speed readout & tower label
+  ctx.fillStyle = '#f4e8dc';
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`T${id}`, gx - 2, gy - 6);
+  ctx.fillStyle = fillColor;
+  ctx.fillText(`${Math.round(windSpeed)} m/s`, gx + 14, gy + gaugeH - 4);
+}
+
 function render() {
   drawFoundryBackground();
 
@@ -314,7 +434,9 @@ function render() {
       ctx.stroke();
     }
 
-    drawAnemometer(canvas.width / 2, canvas.height / 2, 70, gameState.anemometerAngle);
+    for (const tower of gameState.windTowers) {
+      drawWindTower(tower);
+    }
   }
 }
 
