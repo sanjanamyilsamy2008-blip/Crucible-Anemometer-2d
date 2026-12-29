@@ -246,8 +246,10 @@ canvas.addEventListener('mousedown', (e) => {
       if (gameState.resources >= 5) {
         tower.manualSpinVelocity += e.button === 2 ? -4.5 : 4.5;
         gameState.resources = Math.max(0, gameState.resources - 5);
+        if (gameState.tutorialStep === 1) gameState.tutorialStep = 2;
       }
       updateHudStatus();
+      updateTutorialUI();
       break;
     }
   }
@@ -283,6 +285,8 @@ canvas.addEventListener('mousemove', (e) => {
       tower.rotorAngle = candidateAngle;
       tower.manualSpinVelocity = delta * 12;
       gameState.resources = Math.max(0, gameState.resources - cost);
+      if (gameState.tutorialStep === 2) gameState.tutorialStep = 3;
+      updateTutorialUI();
     }
   }
   gameState.lastDragAngle = currentAngle;
@@ -298,8 +302,13 @@ window.addEventListener('keydown', (e) => {
   if (gameState.screen !== 'playing') return;
 
   if (e.key >= '1' && e.key <= '4') {
-    gameState.selectedTowerId = Number(e.key);
-    statusText.textContent = `T${gameState.selectedTowerId} | Click rotor or A/D / ←/→ to spin, 1-4 to switch`;
+    const id = Number(e.key);
+    if (gameState.windTowers.some((t) => t.id === id)) {
+      gameState.selectedTowerId = id;
+      if (gameState.tutorialStep === 1) gameState.tutorialStep = 2;
+      updateHudStatus();
+      updateTutorialUI();
+    }
   }
 });
 
@@ -322,6 +331,10 @@ function updateTowers(dt) {
       }
       if (adjusted) {
         gameState.resources = Math.max(0, gameState.resources - 12 * dt);
+        if (gameState.tutorialStep === 2) {
+          gameState.tutorialStep = 3;
+          updateTutorialUI();
+        }
       }
     }
 
@@ -364,6 +377,10 @@ function updateTowers(dt) {
   const speeds = gameState.windTowers.map((t) => t.windSpeed);
   gameState.windSpread = Math.max(...speeds) - Math.min(...speeds);
   gameState.isEqualized = gameState.windSpread <= 3;
+  if (gameState.isEqualized && gameState.tutorialStep === 3) {
+    gameState.tutorialStep = 4;
+    updateTutorialUI();
+  }
 }
 
 function update(dt) {
