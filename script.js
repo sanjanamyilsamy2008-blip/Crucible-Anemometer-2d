@@ -37,9 +37,9 @@ const LEVELS = {
     maxResources: 120,
     obstacles: [],
     towers: [
-      { id: 1, x: 240, y: 546, height: 170, windSpeed: 18 },
-      { id: 2, x: 480, y: 310, height: 125, windSpeed: 28 },
-      { id: 3, x: 720, y: 546, height: 170, windSpeed: 22 },
+      { id: 1, x: 240, y: 546, height: 170, windSpeed: 12, initialAngle: -Math.PI / 2 },
+      { id: 2, x: 480, y: 310, height: 125, windSpeed: 50, initialAngle: Math.PI / 2 },
+      { id: 3, x: 720, y: 546, height: 170, windSpeed: 31, initialAngle: 0 },
     ],
   },
 };
@@ -54,7 +54,7 @@ function createWindTowers(levelNum = 1) {
     rotorX: cfg.x,
     rotorY: cfg.y - cfg.height,
     rotorRadius: 34,
-    rotorAngle: Math.random() * Math.PI * 2,
+    rotorAngle: cfg.initialAngle !== undefined ? cfg.initialAngle : Math.random() * Math.PI * 2,
     windSpeed: cfg.windSpeed,
     baseWindSpeed: cfg.windSpeed,
     maxWindSpeed: 60,
