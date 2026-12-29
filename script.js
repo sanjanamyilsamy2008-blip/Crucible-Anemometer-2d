@@ -89,6 +89,165 @@ function update(dt) {
   }
 }
 
+function drawTowersAndPipes() {
+  // Distant smelting towers
+  const towers = [
+    { x: 110, w: 68, h: 290 },
+    { x: 240, w: 52, h: 230 },
+    { x: 650, w: 60, h: 260 },
+    { x: 775, w: 74, h: 310 },
+  ];
+
+  for (const t of towers) {
+    const topY = canvas.height - 70 - t.h;
+    ctx.fillStyle = '#140c08';
+    ctx.fillRect(t.x, topY, t.w, t.h);
+
+    // Tower rim highlight
+    ctx.fillStyle = '#29170e';
+    ctx.fillRect(t.x, topY, 4, t.h);
+
+    // Glowing furnace vent slits on towers
+    ctx.fillStyle = 'rgba(255, 115, 29, 0.35)';
+    ctx.fillRect(t.x + 14, topY + 28, t.w - 28, 8);
+    ctx.fillRect(t.x + 14, topY + 52, t.w - 28, 6);
+  }
+
+  // Overhead industrial pipes
+  const pipeYList = [58, 92];
+  for (const py of pipeYList) {
+    ctx.fillStyle = '#1d120c';
+    ctx.fillRect(0, py, canvas.width, 16);
+    ctx.fillStyle = '#3b2416';
+    ctx.fillRect(0, py + 2, canvas.width, 3);
+
+    // Pipe flanges/joints
+    ctx.fillStyle = '#4a2e1b';
+    for (let x = 60; x < canvas.width; x += 140) {
+      ctx.fillRect(x, py - 3, 10, 22);
+    }
+  }
+
+  // Vertical side pipes
+  for (const px of [44, canvas.width - 62]) {
+    ctx.fillStyle = '#1a100b';
+    ctx.fillRect(px, 0, 18, canvas.height - 70);
+    ctx.fillStyle = '#3b2416';
+    ctx.fillRect(px + 3, 0, 3, canvas.height - 70);
+  }
+}
+
+function drawFurnaces() {
+  const pulse = 0.85 + Math.sin(gameState.elapsed * 3.1) * 0.15;
+  const furnacePositions = [150, canvas.width - 150];
+
+  for (const fx of furnacePositions) {
+    const fy = canvas.height - 70;
+    const fw = 96;
+    const fh = 115;
+
+    // Furnace housing
+    ctx.fillStyle = '#180f0a';
+    ctx.fillRect(fx - fw / 2, fy - fh, fw, fh);
+    ctx.strokeStyle = '#4a2e1b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(fx - fw / 2, fy - fh, fw, fh);
+
+    // Glowing arched opening
+    const glow = ctx.createRadialGradient(fx, fy - 34, 6, fx, fy - 34, 58 * pulse);
+    glow.addColorStop(0, 'rgba(255, 220, 120, 0.95)');
+    glow.addColorStop(0.45, 'rgba(255, 110, 24, 0.65)');
+    glow.addColorStop(1, 'rgba(255, 80, 10, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(fx, fy - 34, 58 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff9d3b';
+    ctx.beginPath();
+    ctx.arc(fx, fy - 32, 22, Math.PI, 0);
+    ctx.lineTo(fx + 22, fy);
+    ctx.lineTo(fx - 22, fy);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawMoltenSlag() {
+  const slagTop = canvas.height - 54;
+  const pulse = 0.85 + Math.sin(gameState.elapsed * 2.4) * 0.15;
+
+  // Ambient slag glow
+  const glowGrad = ctx.createRadialGradient(
+    canvas.width / 2,
+    canvas.height + 10,
+    40,
+    canvas.width / 2,
+    canvas.height + 10,
+    440 * pulse
+  );
+  glowGrad.addColorStop(0, 'rgba(255, 130, 30, 0.55)');
+  glowGrad.addColorStop(0.5, 'rgba(210, 65, 12, 0.22)');
+  glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Slag channel base
+  const slagGrad = ctx.createLinearGradient(0, slagTop, 0, canvas.height);
+  slagGrad.addColorStop(0, '#ffb347');
+  slagGrad.addColorStop(0.35, '#ff5e14');
+  slagGrad.addColorStop(1, '#7a1c06');
+  ctx.fillStyle = slagGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, slagTop);
+  for (let x = 0; x <= canvas.width; x += 24) {
+    const wave = Math.sin(x * 0.03 + gameState.elapsed * 2.5) * 3;
+    ctx.lineTo(x, slagTop + wave);
+  }
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.lineTo(0, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawMetalPlatforms() {
+  const platforms = [
+    { x: 160, y: 420, w: 200 },
+    { x: 600, y: 420, w: 200 },
+    { x: 350, y: 310, w: 260 },
+  ];
+
+  for (const p of platforms) {
+    // Platform deck
+    ctx.fillStyle = '#2b1d15';
+    ctx.fillRect(p.x, p.y, p.w, 12);
+    ctx.fillStyle = '#5c3820';
+    ctx.fillRect(p.x, p.y, p.w, 3);
+
+    // Underside support struts
+    ctx.strokeStyle = '#3b2416';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p.x + 14, p.y + 12);
+    ctx.lineTo(p.x + 34, p.y + 28);
+    ctx.moveTo(p.x + p.w - 14, p.y + 12);
+    ctx.lineTo(p.x + p.w - 34, p.y + 28);
+    ctx.stroke();
+
+    // Safety railing
+    ctx.strokeStyle = '#4a2e1b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 16);
+    ctx.lineTo(p.x + p.w, p.y - 16);
+    for (let rx = p.x; rx <= p.x + p.w; rx += 40) {
+      ctx.moveTo(rx, p.y);
+      ctx.lineTo(rx, p.y - 16);
+    }
+    ctx.stroke();
+  }
+}
+
 function drawFoundryBackground() {
   // Deep forge backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -98,27 +257,10 @@ function drawFoundryBackground() {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Molten crucible glow at bottom center
-  const pulse = 0.85 + Math.sin(gameState.elapsed * 2.4) * 0.15;
-  const glowGrad = ctx.createRadialGradient(
-    canvas.width / 2,
-    canvas.height + 20,
-    30,
-    canvas.width / 2,
-    canvas.height + 20,
-    380 * pulse
-  );
-  glowGrad.addColorStop(0, 'rgba(255, 130, 30, 0.55)');
-  glowGrad.addColorStop(0.5, 'rgba(210, 65, 12, 0.22)');
-  glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glowGrad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Industrial girders silhouette
-  ctx.fillStyle = '#0c0705';
-  ctx.fillRect(0, canvas.height - 56, canvas.width, 56);
-  ctx.fillRect(70, 0, 26, canvas.height - 56);
-  ctx.fillRect(canvas.width - 96, 0, 26, canvas.height - 56);
+  drawTowersAndPipes();
+  drawFurnaces();
+  drawMoltenSlag();
+  drawMetalPlatforms();
 
   // Rising embers
   for (const e of gameState.embers) {
