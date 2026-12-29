@@ -182,6 +182,13 @@ function recordValidAction() {
   gameState.validActionCount += 1;
   if (gameState.validActionCount % 5 === 0) {
     gameState.gravityDir = (gameState.gravityDir + 1) % 4;
+    // Gravity shift nudges unobstructed rotors slightly
+    for (const tower of gameState.windTowers) {
+      const candidate = tower.rotorAngle + 0.25;
+      if (!checkRotorCollision(tower, candidate)) {
+        tower.rotorAngle = candidate;
+      }
+    }
   }
 }
 
@@ -259,7 +266,9 @@ function updateHudStatus() {
   gravityBadge.textContent = `Gravity: ${gravLabel} (${gameState.validActionCount % 5}/5)`;
   const eqLabel = gameState.isEqualized
     ? 'EQUALIZED!'
-    : `Spread: ${Math.round(gameState.windSpread)} m/s`;
+    : gameState.resources <= 0
+      ? 'OUT OF ENERGY! Press R to Restart'
+      : `Spread: ${Math.round(gameState.windSpread)} m/s`;
   const msg = gameState.collisionTimer > 0 ? ` | ${gameState.collisionMessage}` : '';
   statusText.textContent = `T${gameState.selectedTowerId} (${deg}°) | ${eqLabel}${msg}`;
 }
@@ -378,6 +387,10 @@ window.addEventListener('keydown', (e) => {
   gameState.keys[e.key] = true;
   if (gameState.screen !== 'playing') return;
 
+  if (e.key === 'r' || e.key === 'R') {
+    loadLevel(gameState.currentLevel);
+    return;
+  }
   if (e.key >= '1' && e.key <= '4') {
     const id = Number(e.key);
     if (gameState.windTowers.some((t) => t.id === id)) {
@@ -426,6 +439,9 @@ function updateTowers(dt) {
     if (hit) {
       tower.manualSpinVelocity = 0;
       tower.collisionFlash = 0.35;
+      if (hit === 'Cooling slag obstacle!') {
+        gameState.resources = Math.max(0, gameState.resources - 8 * dt);
+      }
       if (tower.id === gameState.selectedTowerId) {
         gameState.collisionMessage = hit;
         gameState.collisionTimer = 1.0;
