@@ -174,15 +174,6 @@ window.addEventListener('keyup', (e) => {
 
 function updateTowers(dt) {
   for (const tower of gameState.windTowers) {
-    // Independent wind speed fluctuation per tower
-    tower.windSpeed = Math.max(
-      5,
-      Math.min(
-        tower.maxWindSpeed,
-        tower.baseWindSpeed + Math.sin(gameState.elapsed * 1.4 + tower.phaseOffset) * 8
-      )
-    );
-
     // Keyboard control for selected tower
     if (tower.id === gameState.selectedTowerId && gameState.screen === 'playing') {
       if (gameState.keys['ArrowLeft'] || gameState.keys['a'] || gameState.keys['A']) {
@@ -193,8 +184,16 @@ function updateTowers(dt) {
       }
     }
 
-    tower.rotorAngle += (tower.windSpeed * 0.12 + tower.manualSpinVelocity) * dt;
+    tower.rotorAngle += (tower.windSpeed * 0.04 + tower.manualSpinVelocity) * dt;
     tower.manualSpinVelocity *= Math.pow(0.15, dt);
+
+    // Connect rotor angle & spin velocity to wind-speed value
+    const angleFactor = (Math.sin(tower.rotorAngle) + 1) / 2;
+    const spinBonus = Math.min(15, Math.abs(tower.manualSpinVelocity) * 1.5);
+    tower.windSpeed = Math.max(
+      5,
+      Math.min(tower.maxWindSpeed, 10 + angleFactor * 42 + spinBonus)
+    );
 
     if (tower.windSpeed >= 45) {
       tower.status = 'critical';
