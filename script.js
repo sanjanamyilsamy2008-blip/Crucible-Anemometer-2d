@@ -34,6 +34,7 @@ function createWindTowers() {
     baseWindSpeed: cfg.windSpeed,
     maxWindSpeed: 60,
     phaseOffset: Math.random() * Math.PI * 2,
+    manualSpinVelocity: 0,
     status: 'normal',
   }));
 }
@@ -41,6 +42,8 @@ function createWindTowers() {
 const gameState = {
   screen: 'menu', // 'menu' | 'levels' | 'instructions' | 'playing'
   currentLevel: 1,
+  selectedTowerId: 1,
+  keys: {},
   lastTime: 0,
   elapsed: 0,
   windSpeed: 120,
@@ -88,9 +91,44 @@ btnInstructionsBack.addEventListener('click', () => showScreen('menu'));
 document.querySelectorAll('.level-card').forEach((card) => {
   card.addEventListener('click', () => {
     gameState.currentLevel = Number(card.dataset.level);
-    statusText.textContent = `Level ${gameState.currentLevel} — Forge Active`;
+    statusText.textContent = `T${gameState.selectedTowerId} | Click rotor or A/D / ←/→ to spin, 1-4 to switch`;
     showScreen('playing');
   });
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (gameState.screen !== 'playing') return;
+
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+
+  for (const tower of gameState.windTowers) {
+    const dx = mx - tower.rotorX;
+    const dy = my - tower.rotorY;
+    if (Math.hypot(dx, dy) <= tower.rotorRadius + 18) {
+      gameState.selectedTowerId = tower.id;
+      tower.manualSpinVelocity += e.button === 2 ? -6.5 : 6.5;
+      statusText.textContent = `T${tower.id} | Click rotor or A/D / ←/→ to spin, 1-4 to switch`;
+      break;
+    }
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  gameState.keys[e.key] = true;
+  if (gameState.screen !== 'playing') return;
+
+  if (e.key >= '1' && e.key <= '4') {
+    gameState.selectedTowerId = Number(e.key);
+    statusText.textContent = `T${gameState.selectedTowerId} | Click rotor or A/D / ←/→ to spin, 1-4 to switch`;
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  gameState.keys[e.key] = false;
 });
 
 function updateTowers(dt) {
@@ -104,7 +142,18 @@ function updateTowers(dt) {
       )
     );
 
-    tower.rotorAngle += tower.windSpeed * 0.12 * dt;
+    // Keyboard control for selected tower
+    if (tower.id === gameState.selectedTowerId && gameState.screen === 'playing') {
+      if (gameState.keys['ArrowLeft'] || gameState.keys['a'] || gameState.keys['A']) {
+        tower.manualSpinVelocity -= 18 * dt;
+      }
+      if (gameState.keys['ArrowRight'] || gameState.keys['d'] || gameState.keys['D']) {
+        tower.manualSpinVelocity += 18 * dt;
+      }
+    }
+
+    tower.rotorAngle += (tower.windSpeed * 0.12 + tower.manualSpinVelocity) * dt;
+    tower.manualSpinVelocity *= Math.pow(0.15, dt);
 
     if (tower.windSpeed >= 45) {
       tower.status = 'critical';
@@ -321,32 +370,65 @@ function drawFoundryBackground() {
   }
 }
 
-function drawAnemometer(cx, cy, radius, angle) {
+function drawAnemometer(cx, cy, radius, angle, isSelected = false) {
   ctx.save();
   ctx.translate(cx, cy);
 
-  ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffb347';
-  ctx.fill();
+  if (isSelected) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius + 14, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 179, 71, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   for (let i = 0; i < 3; i++) {
     const armAngle = angle + (i * Math.PI * 2) / 3;
     const armX = Math.cos(armAngle) * radius;
     const armY = Math.sin(armAngle) * radius;
 
+    // Rotor arm
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(armX, armY);
     ctx.strokeStyle = '#8c6b53';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
     ctx.stroke();
 
+    // Cup-shaped anemometer bowl
+    ctx.save();
+    ctx.translate(armX, armY);
+    ctx.rotate(armAngle + Math.PI / 2);
+
+    // Outer cup shell
     ctx.beginPath();
-    ctx.arc(armX, armY, 12, armAngle, armAngle + Math.PI);
-    ctx.fillStyle = i === 0 ? '#ff6b2b' : '#f4e8dc';
+    ctx.arc(0, 0, 12, Math.PI * 0.15, Math.PI * 1.15);
+    ctx.closePath();
+    ctx.fillStyle = i === 0 ? '#ff6b2b' : '#d6c3b2';
     ctx.fill();
+    ctx.strokeStyle = '#4a2e1b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner concave shadow
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i === 0 ? '#9e3308' : '#7a5c46';
+    ctx.fill();
+
+    ctx.restore();
   }
+
+  // Center hub cap
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffb347';
+  ctx.fill();
+  ctx.strokeStyle = '#4a2e1b';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   ctx.restore();
 }
@@ -391,7 +473,7 @@ function drawWindTower(tower) {
   }
 
   // Rotor at tower top
-  drawAnemometer(rotorX, rotorY, rotorRadius, rotorAngle);
+  drawAnemometer(rotorX, rotorY, rotorRadius, rotorAngle, id === gameState.selectedTowerId);
 
   // Individual wind-speed gauge beside the tower
   const gaugeW = 10;
