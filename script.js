@@ -43,6 +43,8 @@ const gameState = {
   screen: 'menu', // 'menu' | 'levels' | 'instructions' | 'playing'
   currentLevel: 1,
   selectedTowerId: 1,
+  isDraggingRotor: false,
+  lastDragAngle: 0,
   keys: {},
   lastTime: 0,
   elapsed: 0,
@@ -96,6 +98,16 @@ document.querySelectorAll('.level-card').forEach((card) => {
   });
 });
 
+function getNormalizedAngleDeg(rad) {
+  return ((Math.round((rad * 180) / Math.PI) % 360) + 360) % 360;
+}
+
+function updateHudStatus() {
+  const tower = gameState.windTowers.find((t) => t.id === gameState.selectedTowerId);
+  const deg = tower ? getNormalizedAngleDeg(tower.rotorAngle) : 0;
+  statusText.textContent = `T${gameState.selectedTowerId} | Angle: ${deg}° | Drag/Click or A/D / ←/→, 1-4`;
+}
+
 canvas.addEventListener('mousedown', (e) => {
   if (gameState.screen !== 'playing') return;
 
@@ -110,11 +122,40 @@ canvas.addEventListener('mousedown', (e) => {
     const dy = my - tower.rotorY;
     if (Math.hypot(dx, dy) <= tower.rotorRadius + 18) {
       gameState.selectedTowerId = tower.id;
-      tower.manualSpinVelocity += e.button === 2 ? -6.5 : 6.5;
-      statusText.textContent = `T${tower.id} | Click rotor or A/D / ←/→ to spin, 1-4 to switch`;
+      gameState.isDraggingRotor = true;
+      gameState.lastDragAngle = Math.atan2(dy, dx);
+      tower.manualSpinVelocity += e.button === 2 ? -4.5 : 4.5;
+      updateHudStatus();
       break;
     }
   }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!gameState.isDraggingRotor || gameState.screen !== 'playing') return;
+
+  const tower = gameState.windTowers.find((t) => t.id === gameState.selectedTowerId);
+  if (!tower) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+
+  const currentAngle = Math.atan2(my - tower.rotorY, mx - tower.rotorX);
+  let delta = currentAngle - gameState.lastDragAngle;
+  if (delta > Math.PI) delta -= Math.PI * 2;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+
+  tower.rotorAngle += delta;
+  tower.manualSpinVelocity = delta * 12;
+  gameState.lastDragAngle = currentAngle;
+  updateHudStatus();
+});
+
+window.addEventListener('mouseup', () => {
+  gameState.isDraggingRotor = false;
 });
 
 window.addEventListener('keydown', (e) => {
@@ -169,6 +210,9 @@ function update(dt) {
   gameState.elapsed += dt;
   gameState.anemometerAngle += gameState.windSpeed * 0.025 * dt;
   updateTowers(dt);
+  if (gameState.screen === 'playing') {
+    updateHudStatus();
+  }
 
   for (const e of gameState.embers) {
     e.x += e.vx * dt;
@@ -501,6 +545,19 @@ function drawWindTower(tower) {
   ctx.fillText(`T${id}`, gx - 2, gy - 6);
   ctx.fillStyle = fillColor;
   ctx.fillText(`${Math.round(windSpeed)} m/s`, gx + 14, gy + gaugeH - 4);
+
+  // Selected rotor angle badge
+  if (id === gameState.selectedTowerId) {
+    const deg = getNormalizedAngleDeg(rotorAngle);
+    ctx.fillStyle = 'rgba(15, 9, 6, 0.88)';
+    ctx.fillRect(rotorX - 24, rotorY - rotorRadius - 32, 48, 18);
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(rotorX - 24, rotorY - rotorRadius - 32, 48, 18);
+    ctx.fillStyle = '#ffb347';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${deg}°`, rotorX, rotorY - rotorRadius - 19);
+  }
 }
 
 function render() {
