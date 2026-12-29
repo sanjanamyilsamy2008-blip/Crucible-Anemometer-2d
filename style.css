@@ -126,6 +126,18 @@ body {
   color: #f4e8dc;
 }
 
+/* Victory Screen */
+.victory-panel {
+  border-color: #58d68d;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(88, 214, 141, 0.25);
+}
+
+.victory-stats {
+  font-size: 14px;
+  color: #d6c3b2;
+  margin-bottom: 22px;
+}
+
 #status-text {
   color: #d6b89c;
   background: rgba(18, 11, 7, 0.82);

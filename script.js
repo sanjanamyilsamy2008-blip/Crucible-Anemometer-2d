@@ -11,6 +11,11 @@ const tutorialBox = document.getElementById('tutorial-box');
 const tutorialStepLabel = document.getElementById('tutorial-step-label');
 const tutorialText = document.getElementById('tutorial-text');
 const btnTutorialSkip = document.getElementById('btn-tutorial-skip');
+const victoryScreen = document.getElementById('victory-screen');
+const victoryStats = document.getElementById('victory-stats');
+const btnNextLevel = document.getElementById('btn-next-level');
+const btnReplayLevel = document.getElementById('btn-replay-level');
+const btnVictoryMenu = document.getElementById('btn-victory-menu');
 
 const btnStart = document.getElementById('btn-start');
 const btnLevels = document.getElementById('btn-levels');
@@ -72,6 +77,8 @@ const gameState = {
   resources: 100,
   maxResources: 100,
   isEqualized: false,
+  levelCompleted: false,
+  completionAnimTime: 0,
   windSpread: 0,
   collisionMessage: '',
   collisionTimer: 0,
@@ -111,7 +118,11 @@ function showScreen(screenName) {
   startScreen.classList.toggle('hidden', screenName !== 'menu');
   levelScreen.classList.toggle('hidden', screenName !== 'levels');
   instructionsScreen.classList.toggle('hidden', screenName !== 'instructions');
+  victoryScreen.classList.toggle('hidden', screenName !== 'victory');
   hud.classList.toggle('hidden', screenName !== 'playing');
+  if (screenName !== 'playing') {
+    tutorialBox.classList.add('hidden');
+  }
 }
 
 const TUTORIAL_STEPS = {
@@ -148,11 +159,32 @@ function loadLevel(levelNum) {
   gameState.obstacles = level.obstacles;
   gameState.windTowers = createWindTowers(levelNum);
   gameState.isEqualized = false;
+  gameState.levelCompleted = false;
+  gameState.completionAnimTime = 0;
   gameState.collisionTimer = 0;
   gameState.tutorialStep = levelNum === 1 ? 1 : 0;
   updateHudStatus();
   updateTutorialUI();
 }
+
+btnNextLevel.addEventListener('click', () => {
+  const next = gameState.currentLevel + 1;
+  if (LEVELS[next]) {
+    loadLevel(next);
+    showScreen('playing');
+  } else {
+    showScreen('levels');
+  }
+});
+
+btnReplayLevel.addEventListener('click', () => {
+  loadLevel(gameState.currentLevel);
+  showScreen('playing');
+});
+
+btnVictoryMenu.addEventListener('click', () => {
+  showScreen('menu');
+});
 
 btnStart.addEventListener('click', () => {
   loadLevel(gameState.currentLevel);
@@ -381,11 +413,21 @@ function updateTowers(dt) {
     gameState.tutorialStep = 4;
     updateTutorialUI();
   }
+  if (gameState.isEqualized && gameState.screen === 'playing' && !gameState.levelCompleted) {
+    gameState.levelCompleted = true;
+    gameState.completionAnimTime = 0;
+    const res = Math.ceil(gameState.resources);
+    victoryStats.textContent = `All tower gauges equalized! Energy remaining: ${res} / ${gameState.maxResources}`;
+    showScreen('victory');
+  }
 }
 
 function update(dt) {
   gameState.elapsed += dt;
   gameState.anemometerAngle += gameState.windSpeed * 0.025 * dt;
+  if (gameState.levelCompleted) {
+    gameState.completionAnimTime += dt;
+  }
   if (gameState.collisionTimer > 0) {
     gameState.collisionTimer = Math.max(0, gameState.collisionTimer - dt);
   }
@@ -756,7 +798,7 @@ function drawWindTower(tower) {
 function render() {
   drawFoundryBackground();
 
-  if (gameState.screen === 'playing') {
+  if (gameState.screen === 'playing' || gameState.screen === 'victory') {
     ctx.lineWidth = 1.5;
     for (const s of gameState.windStreaks) {
       ctx.strokeStyle = `rgba(255, 179, 71, ${s.alpha})`;
@@ -792,22 +834,9 @@ function render() {
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('GAUGES EQUALIZED!', canvas.width / 2, 73);
-      ctx.restore();
-    }
-  }
-}
 
-function gameLoop(timestamp) {
-  if (!gameState.lastTime) {
-    gameState.lastTime = timestamp;
-  }
-  const dt = Math.min((timestamp - gameState.lastTime) / 1000, 0.1);
-  gameState.lastTime = timestamp;
-
-  update(dt);
-  render();
-
-  requestAnimationFrame(gameLoop);
-}
-
-requestAnimationFrame(gameLoop);
+      // Completion animation: expanding celebration rings around each rotor
+      if (gameState.levelCompleted) {
+        const ringRadius = 36 + ((gameState.completionAnimTime * 45) % 45);
+        const ringAlpha = 1 - ((gameState.completionAnimTime * 45) % 45) / 45;
+        ctx.strokeStyle = `rgba(255, 179, 71, ${ringAlpha * 0.8})
