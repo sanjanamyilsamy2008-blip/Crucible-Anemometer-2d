@@ -680,14 +680,34 @@ function drawFoundryBackground() {
   drawMoltenSlag();
   drawMetalPlatforms();
 
-  // Cooling slag obstacles
+  // Active cooling slag crusts & dangerous zones
+  const slagPulse = 0.7 + Math.sin(gameState.elapsed * 4.2) * 0.3;
   for (const slag of gameState.obstacles) {
+    // Pulsing outer danger zone ring
+    ctx.beginPath();
+    ctx.arc(slag.x, slag.y, slag.r + 8 + slagPulse * 4, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 77, 46, ${0.25 + slagPulse * 0.35})`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Cooling slag crust body
     ctx.beginPath();
     ctx.arc(slag.x, slag.y, slag.r, 0, Math.PI * 2);
-    ctx.fillStyle = '#3d251e';
+    ctx.fillStyle = '#2d1a14';
     ctx.fill();
     ctx.strokeStyle = '#ff6b2b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Glowing magma veins inside the crust
+    ctx.strokeStyle = `rgba(255, 179, 71, ${0.5 + slagPulse * 0.4})`;
     ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(slag.x - slag.r * 0.55, slag.y - 3);
+    ctx.lineTo(slag.x, slag.y + 4);
+    ctx.lineTo(slag.x + slag.r * 0.5, slag.y - 5);
     ctx.stroke();
   }
 
