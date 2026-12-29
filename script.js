@@ -40,11 +40,33 @@ const LEVELS = {
     name: 'Smelting Floor',
     windSpeed: 70,
     maxResources: 120,
+    platforms: PLATFORMS,
     obstacles: [],
     towers: [
       { id: 1, x: 240, y: 546, height: 170, windSpeed: 12, initialAngle: -Math.PI / 2 },
       { id: 2, x: 480, y: 310, height: 125, windSpeed: 50, initialAngle: Math.PI / 2 },
       { id: 3, x: 720, y: 546, height: 170, windSpeed: 31, initialAngle: 0 },
+    ],
+  },
+  2: {
+    name: 'Bellows Shaft',
+    windSpeed: 130,
+    maxResources: 100,
+    platforms: [
+      ...PLATFORMS,
+      { x: 110, y: 240, w: 150, h: 12 },
+      { x: 700, y: 240, w: 150, h: 12 },
+    ],
+    obstacles: [
+      { x: 235, y: 365, r: 18 },
+      { x: 480, y: 268, r: 20 },
+      { x: 725, y: 365, r: 18 },
+    ],
+    towers: [
+      { id: 1, x: 185, y: 546, height: 175, windSpeed: 14, initialAngle: -Math.PI / 2 },
+      { id: 2, x: 380, y: 310, height: 130, windSpeed: 48, initialAngle: Math.PI / 2 },
+      { id: 3, x: 580, y: 310, height: 145, windSpeed: 20, initialAngle: -Math.PI / 4 },
+      { id: 4, x: 775, y: 546, height: 190, windSpeed: 42, initialAngle: Math.PI / 3 },
     ],
   },
 };
@@ -91,6 +113,7 @@ const gameState = {
   windSpeed: 70,
   anemometerAngle: 0,
   windTowers: createWindTowers(1),
+  platforms: PLATFORMS,
   obstacles: [],
   embers: Array.from({ length: 55 }, () => createEmber(true)),
   windStreaks: Array.from({ length: 28 }, () => ({
@@ -158,6 +181,7 @@ function loadLevel(levelNum) {
   gameState.windSpeed = level.windSpeed;
   gameState.maxResources = level.maxResources;
   gameState.resources = level.maxResources;
+  gameState.platforms = level.platforms || PLATFORMS;
   gameState.obstacles = level.obstacles;
   gameState.windTowers = createWindTowers(levelNum);
   gameState.isEqualized = false;
@@ -237,7 +261,7 @@ function checkRotorCollision(tower, candidateAngle) {
     const cupX = tower.rotorX + Math.cos(armAngle) * tower.rotorRadius;
     const cupY = tower.rotorY + Math.sin(armAngle) * tower.rotorRadius;
 
-    for (const p of PLATFORMS) {
+    for (const p of gameState.platforms) {
       if (circleRectCollides(cupX, cupY, cupRadius, p.x, p.y, p.w, p.h)) {
         return 'Platform collision!';
       }
@@ -578,7 +602,7 @@ function drawMoltenSlag() {
 }
 
 function drawMetalPlatforms() {
-  for (const p of PLATFORMS) {
+  for (const p of gameState.platforms) {
     // Platform deck
     ctx.fillStyle = '#2b1d15';
     ctx.fillRect(p.x, p.y, p.w, p.h);
