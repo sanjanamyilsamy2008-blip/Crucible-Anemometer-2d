@@ -5,6 +5,9 @@ const startScreen = document.getElementById('start-screen');
 const levelScreen = document.getElementById('level-screen');
 const instructionsScreen = document.getElementById('instructions-screen');
 const hud = document.getElementById('hud');
+const hudTelemetry = document.getElementById('hud-telemetry');
+const towerTelemetry = document.getElementById('tower-telemetry');
+const objectiveBadge = document.getElementById('objective-badge');
 const titleBadge = document.getElementById('title-badge');
 const resourceBadge = document.getElementById('resource-badge');
 const gravityBadge = document.getElementById('gravity-badge');
@@ -154,6 +157,7 @@ function showScreen(screenName) {
   instructionsScreen.classList.toggle('hidden', screenName !== 'instructions');
   victoryScreen.classList.toggle('hidden', screenName !== 'victory');
   hud.classList.toggle('hidden', screenName !== 'playing');
+  hudTelemetry.classList.toggle('hidden', screenName !== 'playing');
   if (screenName !== 'playing') {
     tutorialBox.classList.add('hidden');
   }
@@ -271,7 +275,13 @@ function updateHudStatus() {
   resourceBadge.textContent = `Energy: ${res} / ${gameState.maxResources}`;
   resourceBadge.classList.toggle('low', res <= 20);
   const gravLabel = GRAVITY_LABELS[gameState.gravityDir];
-  gravityBadge.textContent = `Gravity: ${gravLabel} (${gameState.validActionCount % 5}/5)`;
+  gravityBadge.textContent = `Gravity: ${gravLabel} | Actions: ${gameState.validActionCount} (${gameState.validActionCount % 5}/5)`;
+  towerTelemetry.textContent = gameState.windTowers
+    .map((t) => `T${t.id}: ${Math.round(t.windSpeed)}m/s (${getNormalizedAngleDeg(t.rotorAngle)}°)`)
+    .join('  |  ');
+  objectiveBadge.textContent = gameState.isEqualized
+    ? 'Objective: COMPLETE!'
+    : 'Objective: Equalize all gauges (≤ 3 m/s)';
   const eqLabel = gameState.isEqualized
     ? 'EQUALIZED!'
     : gameState.resources <= 0

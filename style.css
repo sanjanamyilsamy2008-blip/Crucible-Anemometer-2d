@@ -78,6 +78,33 @@ body {
   background: #2b1d15;
 }
 
+#hud-telemetry {
+  position: absolute;
+  top: 44px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  font-size: 11px;
+  z-index: 5;
+}
+
+#tower-telemetry,
+#objective-badge {
+  background: rgba(18, 11, 7, 0.78);
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid #4a2e1b;
+  color: #d6c3b2;
+}
+
+#objective-badge {
+  color: #ffb347;
+}
+
 #title-badge {
   font-weight: 700;
   color: #ffb347;
