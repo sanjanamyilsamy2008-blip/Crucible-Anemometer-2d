@@ -5,6 +5,7 @@ const startScreen = document.getElementById('start-screen');
 const levelScreen = document.getElementById('level-screen');
 const instructionsScreen = document.getElementById('instructions-screen');
 const hud = document.getElementById('hud');
+const titleBadge = document.getElementById('title-badge');
 const resourceBadge = document.getElementById('resource-badge');
 const gravityBadge = document.getElementById('gravity-badge');
 const statusText = document.getElementById('status-text');
@@ -17,6 +18,12 @@ const victoryStats = document.getElementById('victory-stats');
 const btnNextLevel = document.getElementById('btn-next-level');
 const btnReplayLevel = document.getElementById('btn-replay-level');
 const btnVictoryMenu = document.getElementById('btn-victory-menu');
+
+const btnHudRestart = document.getElementById('btn-hud-restart');
+const btnHudMenu = document.getElementById('btn-hud-menu');
+
+btnHudRestart.addEventListener('click', () => loadLevel(gameState.currentLevel));
+btnHudMenu.addEventListener('click', () => showScreen('menu'));
 
 const btnStart = document.getElementById('btn-start');
 const btnLevels = document.getElementById('btn-levels');
@@ -260,6 +267,7 @@ function updateHudStatus() {
   const tower = gameState.windTowers.find((t) => t.id === gameState.selectedTowerId);
   const deg = tower ? getNormalizedAngleDeg(tower.rotorAngle) : 0;
   const res = Math.ceil(gameState.resources);
+  titleBadge.textContent = `LVL ${gameState.currentLevel} — ${(LEVELS[gameState.currentLevel] || LEVELS[1]).name.toUpperCase()}`;
   resourceBadge.textContent = `Energy: ${res} / ${gameState.maxResources}`;
   resourceBadge.classList.toggle('low', res <= 20);
   const gravLabel = GRAVITY_LABELS[gameState.gravityDir];

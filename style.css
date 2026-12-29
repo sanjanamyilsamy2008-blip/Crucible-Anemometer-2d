@@ -41,16 +41,41 @@ body {
 /* HUD */
 #hud {
   position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
+  top: 10px;
+  left: 12px;
+  right: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   pointer-events: none;
-  font-size: 13px;
-  letter-spacing: 0.05em;
+  font-size: 12px;
+  letter-spacing: 0.04em;
   z-index: 5;
+}
+
+.hud-left,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-btn {
+  pointer-events: auto;
+  background: rgba(18, 11, 7, 0.88);
+  color: #ffb347;
+  border: 1px solid #5c3820;
+  border-radius: 4px;
+  padding: 4px 9px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.hud-btn:hover {
+  border-color: #ff8c3a;
+  background: #2b1d15;
 }
 
 #title-badge {
