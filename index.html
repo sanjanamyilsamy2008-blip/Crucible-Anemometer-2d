@@ -9,9 +9,58 @@
 <body>
   <div id="game-container">
     <canvas id="game-canvas" width="960" height="600"></canvas>
-    <div id="hud">
+
+    <div id="hud" class="hidden">
       <span id="title-badge">CRUCIBLE ANEMOMETER</span>
-      <span id="status-text">Phase 1 — Canvas Initialized</span>
+      <span id="status-text">Forge Active</span>
+    </div>
+
+    <!-- Main Menu / Start Screen -->
+    <div id="start-screen" class="overlay-screen">
+      <div class="menu-panel">
+        <p class="subtitle">FOUNDRY WIND &amp; FORGE</p>
+        <h1 class="game-title">CRUCIBLE<br />ANEMOMETER</h1>
+        <div class="menu-buttons">
+          <button id="btn-start" class="menu-btn primary">Start Game</button>
+          <button id="btn-levels" class="menu-btn">Level Selection</button>
+          <button id="btn-instructions" class="menu-btn">Instructions</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Selection Screen -->
+    <div id="level-screen" class="overlay-screen hidden">
+      <div class="menu-panel">
+        <h2 class="panel-title">LEVEL SELECTION</h2>
+        <div class="level-grid">
+          <button class="level-card" data-level="1">
+            <span class="level-num">01</span>
+            <span class="level-name">Smelting Floor</span>
+          </button>
+          <button class="level-card" data-level="2">
+            <span class="level-num">02</span>
+            <span class="level-name">Bellows Shaft</span>
+          </button>
+          <button class="level-card" data-level="3">
+            <span class="level-num">03</span>
+            <span class="level-name">Blast Furnace</span>
+          </button>
+        </div>
+        <button id="btn-levels-back" class="menu-btn back-btn">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="instructions-screen" class="overlay-screen hidden">
+      <div class="menu-panel">
+        <h2 class="panel-title">INSTRUCTIONS</h2>
+        <ul class="instructions-list">
+          <li><strong>Measure the Draft:</strong> Position the anemometer in the foundry's thermal updrafts.</li>
+          <li><strong>Balance the Crucible:</strong> Keep wind velocity within safe smelting thresholds.</li>
+          <li><strong>Avoid Overheat:</strong> Watch for sudden furnace surges and slag gusts.</li>
+        </ul>
+        <button id="btn-instructions-back" class="menu-btn back-btn">Back to Menu</button>
+      </div>
     </div>
   </div>
   <script src="script.js"></script>
